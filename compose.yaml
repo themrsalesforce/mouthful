@@ -1,0 +1,22 @@
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    environment:
+      XAI_API_KEY: ${XAI_API_KEY:-}
+      XAI_MODEL: ${XAI_MODEL:-grok-4.7}
+      XAI_REASONING_EFFORT: ${XAI_REASONING_EFFORT:-low}
+      MEAL_AI_PROVIDER: ${MEAL_AI_PROVIDER:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6.2-astra}
+      COOKIE_SECURE: ${COOKIE_SECURE:-1}
+      REGISTRATION_OPEN: ${REGISTRATION_OPEN:-1}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      PHOTO_HOSTS: ${PHOTO_HOSTS:-}
+    ports:
+      - "127.0.0.1:${HOST_PORT:-8793}:8793"
+    volumes:
+      - journal:/var/lib/morselogue
+
+volumes:
+  journal:

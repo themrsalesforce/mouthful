@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Food tracker data model",
+  "definitions": {
+    "Targets": {
+      "type": "object",
+      "required": ["goal_kcal", "expenditure_kcal", "protein_g", "carbs_g", "fat_g"],
+      "properties": {
+        "goal_kcal": { "type": "number", "minimum": 0 },
+        "expenditure_kcal": { "type": "number", "minimum": 0 },
+        "protein_g": { "type": "number", "minimum": 0 },
+        "carbs_g": { "type": "number", "minimum": 0 },
+        "fat_g": { "type": "number", "minimum": 0 }
+      }
+    },
+    "Meal": {
+      "type": "object",
+      "required": ["id", "meal_type", "name", "kcal", "protein_g", "carbs_g", "fat_g", "status"],
+      "properties": {
+        "id": { "type": "string" },
+        "meal_type": { "enum": ["breakfast", "lunch", "dinner", "snack"] },
+        "eaten_at": { "type": ["string", "null"], "format": "date-time" },
+        "name": { "type": "string", "maxLength": 200 },
+        "kcal": { "type": "number", "minimum": 0 },
+        "protein_g": { "type": "number", "minimum": 0 },
+        "carbs_g": { "type": "number", "minimum": 0 },
+        "fat_g": { "type": "number", "minimum": 0 },
+        "estimate_confidence": { "enum": ["low", "medium", "high"] },
+        "source": { "enum": ["photo", "menu", "text", "manual"] },
+        "photo_id": { "type": ["string", "null"] },
+        "note": { "type": ["string", "null"], "maxLength": 500 },
+        "status": { "enum": ["confirmed", "pending"] }
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#51264b"><meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/static/icon.png?v=mouthful1"><link rel="apple-touch-icon" href="/static/icon-192.png?v=mouthful1"><link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="stylesheet" href="/static/journal.css"><script defer src="/static/login.js"></script>
+{% set share_title = "Mouthful · Snap your meal, know your macros" %}{% set share_text = "Mouthful is a photo-based food journal. Snap a meal and it estimates the calories, protein, carbs and fat for you, so you can track your macros and daily deficit at a glance." %}
+<meta name="description" content="{{ share_text }}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Mouthful">
+<meta property="og:title" content="{{ share_title }}"><meta property="og:description" content="{{ share_text }}">
+<meta property="og:url" content="{{ origin }}/"><meta property="og:image" content="{{ origin }}/static/og-card.png?v=1">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="Mouthful: snap your meal, know your macros. Track calories, macros and your daily deficit.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{{ share_title }}"><meta name="twitter:description" content="{{ share_text }}"><meta name="twitter:image" content="{{ origin }}/static/og-card.png?v=1">
+<title>Mouthful · {{ "Create account" if register else "Sign in" }}</title>
+</head>
+<body class="signin">
+<main class="login-card">
+<div class="login-cover" aria-hidden="true"><div class="book"><img src="/static/icon.png" alt=""><span>Mouthful</span><i>Food journal</i></div></div>
+<section class="login-fields">
+<h1 id="auth-title">{{ "Start your journal" if register else "Open your journal" }}</h1><p class="muted" id="auth-sub">{{ "Choose a username and a password of at least 8 characters." if register else "Sign in to Mouthful." }}</p>
+<form id="login-form" data-agent="{{ agent }}" method="post" action="{{ "/api/register" if register else "/api/login" }}">
+<label>Username<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="2" maxlength="48" required></label>
+<label>Password<input type="password" name="password" autocomplete="{{ "new-password" if register else "current-password" }}" minlength="8" maxlength="256" required></label>
+<p id="auth-error" role="alert" class="error"></p><button class="primary">{{ "Create account" if register else "Sign in" }}</button></form>
+{% if registration_open %}
+<a class="text-btn" href="{{ '/login' if register else '/register' }}{{ '?agent=' + agent if agent else '' }}">{{ "Already have an account? Sign in" if register else "Create an account" }}</a>
+{% endif %}
+{% if not agent %}
+<p class="muted">Once you have a journal, you can connect your favorite AI agent in Settings and log meals from your chat.</p>
+{% endif %}
+</section></main></body></html>

@@ -1,0 +1,2121 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Mouthful Journal API",
+    "version": "1.0.0",
+    "description": "Private food journal for one authenticated account per key. Set the server URL to the HTTPS origin supplied by the operator."
+  },
+  "servers": [
+    {
+      "url": "https://meals.example.com",
+      "description": "Replace with your journal origin. The running app fills this in from PUBLIC_ORIGIN or PUBLIC_BASE_URL. Paths include /v1."
+    }
+  ],
+  "security": [
+    {
+      "bearerKey": []
+    }
+  ],
+  "paths": {
+    "/v1/health": {
+      "get": {
+        "operationId": "checkConnection",
+        "summary": "Check the account and timezone",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identifier for support and log correlation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/rate_limited"
+          },
+          "500": {
+            "$ref": "#/components/responses/server_error"
+          }
+        }
+      }
+    },
+    "/v1/days/{date}": {
+      "get": {
+        "operationId": "readDay",
+        "summary": "Read meals and totals for a local date",
+        "x-required-scopes": [
+          "days:read"
+        ],
+        "description": "Pending meals are listed by default and excluded from totals.",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "include_pending",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identifier for support and log correlation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Day"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          },
+          "429": {
+            "$ref": "#/components/responses/rate_limited"
+          },
+          "500": {
+            "$ref": "#/components/responses/server_error"
+          }
+        }
+      }
+    },
+    "/v1/days": {
+      "get": {
+        "operationId": "readDays",
+        "summary": "Read a range of daily summaries",
+        "x-required-scopes": [
+          "days:read"
+        ],
+        "description": "The date range is inclusive and limited to 92 days.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identifier for support and log correlation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Days"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          },
+          "429": {
+            "$ref": "#/components/responses/rate_limited"
+          },
+          "500": {
+            "$ref": "#/components/responses/server_error"
+          }
+        }
+      }
+    },
+    "/v1/meals": {
+      "post": {
+        "operationId": "createMeal",
+        "summary": "Log a meal or stage it pending confirmation",
+        "x-required-scopes": [
+          "meals:write"
+        ],
+        "description": "Use confirmed only after the user confirms consumption. Obtain the updated day totals from the response.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "description": "Send a unique UUID per write and reuse it only on retries of that write. Records are retained for 30 days."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MealInput"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "meal": {
+                    "$ref": "#/components/schemas/MealFields"
+                  },
+                  "photo": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    },
+                    "maxItems": 4,
+                    "description": "Repeat the photo part for multiple images, up to 10 MiB each."
+                  }
+                },
+                "required": [
+                  "meal"
+                ]
+              },
+              "encoding": {
+                "photo": {
+                  "contentType": "image/jpeg, image/png, image/webp, image/heic, image/heif"
+                },
+                "meal": {
+                  "contentType": "application/json"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identifier for support and log correlation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealResult"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Replay of a successful request.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identifier for support and log correlation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad_request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/idempotency_conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/photo_too_large"
+          },
+          "415": {
+            "$ref": "#/components/responses/unsupported_media_type"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          },
+          "429": {
+            "$ref": "#/components/responses/rate_limited"
+          },
+          "500": {
+            "$ref": "#/components/responses/server_error"
+          }
+        }
+      }
+    },
+    "/v1/meals/{id}": {
+      "get": {
+        "operationId": "readMeal",
+        "summary": "Read one meal",
+        "x-required-scopes": [
+          "days:read"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identifier for support and log correlation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meal"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "429": {
+            "$ref": "#/components/responses/rate_limited"
+          },
+          "500": {
+            "$ref": "#/components/responses/server_error"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateMeal",
+        "summary": "Edit a meal or confirm a pending entry",
+        "x-required-scopes": [
+          "meals:write"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "description": "Send a unique UUID per write and reuse it only on retries of that write. Records are retained for 30 days."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MealPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identifier for support and log correlation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad_request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "409": {
+            "$ref": "#/components/responses/idempotency_conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          },
+          "429": {
+            "$ref": "#/components/responses/rate_limited"
+          },
+          "500": {
+            "$ref": "#/components/responses/server_error"
+          }
+        },
+        "description": "Send only changed fields. A user edit in the browser protects the meal from further assistant field edits (409 conflict)."
+      },
+      "delete": {
+        "operationId": "deleteMeal",
+        "summary": "Soft-delete a meal after confirmation",
+        "x-required-scopes": [
+          "meals:write"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "description": "Send a unique UUID per write and reuse it only on retries of that write. Records are retained for 30 days."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted, including an idempotent replay.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identifier for support and log correlation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "409": {
+            "$ref": "#/components/responses/idempotency_conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/rate_limited"
+          },
+          "500": {
+            "$ref": "#/components/responses/server_error"
+          }
+        }
+      }
+    },
+    "/v1/meals/{id}/photos": {
+      "post": {
+        "operationId": "addMealPhotos",
+        "summary": "Attach meal photos",
+        "x-required-scopes": [
+          "meals:write"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "description": "Send a unique UUID per write and reuse it only on retries of that write. Records are retained for 30 days."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "photos": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/EncodedPhoto"
+                    },
+                    "maxItems": 4
+                  },
+                  "photo_url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "HTTPS image on a host enabled by the deployment operator."
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "photo": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    },
+                    "maxItems": 4,
+                    "description": "Repeat the photo part for multiple images, up to 10 MiB each."
+                  }
+                },
+                "required": [
+                  "photo"
+                ]
+              },
+              "encoding": {
+                "photo": {
+                  "contentType": "image/jpeg, image/png, image/webp, image/heic, image/heif"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identifier for support and log correlation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealResult"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Replay of a successful request.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identifier for support and log correlation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad_request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "409": {
+            "$ref": "#/components/responses/idempotency_conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/photo_too_large"
+          },
+          "415": {
+            "$ref": "#/components/responses/unsupported_media_type"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          },
+          "429": {
+            "$ref": "#/components/responses/rate_limited"
+          },
+          "500": {
+            "$ref": "#/components/responses/server_error"
+          }
+        }
+      }
+    },
+    "/v1/targets": {
+      "get": {
+        "operationId": "readTargets",
+        "summary": "Read targets effective today",
+        "x-required-scopes": [
+          "days:read"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identifier for support and log correlation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Targets"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/rate_limited"
+          },
+          "500": {
+            "$ref": "#/components/responses/server_error"
+          }
+        }
+      },
+      "put": {
+        "operationId": "setTargets",
+        "summary": "Set targets effective from a local date",
+        "x-required-scopes": [
+          "meals:write"
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "description": "Send a unique UUID per write and reuse it only on retries of that write. Records are retained for 30 days."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TargetInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identifier for support and log correlation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Targets"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad_request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/idempotency_conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          },
+          "429": {
+            "$ref": "#/components/responses/rate_limited"
+          },
+          "500": {
+            "$ref": "#/components/responses/server_error"
+          }
+        }
+      }
+    },
+    "/v1/photos/{photo_id}": {
+      "get": {
+        "operationId": "readPrivatePhoto",
+        "summary": "Fetch a signed full-size image or thumbnail",
+        "x-required-scopes": [
+          "days:read"
+        ],
+        "description": "Use the URL exactly as returned. It expires after an hour and requires same-account credentials.",
+        "parameters": [
+          {
+            "name": "photo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "full",
+                "thumb"
+              ]
+            }
+          },
+          {
+            "name": "expires",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "sig",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identifier for support and log correlation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "429": {
+            "$ref": "#/components/responses/rate_limited"
+          },
+          "500": {
+            "$ref": "#/components/responses/server_error"
+          }
+        }
+      }
+    },
+    "/v1/days/today": {
+      "get": {
+        "operationId": "getToday",
+        "summary": "Today in the account timezone, including meals and totals",
+        "x-required-scopes": [
+          "days:read"
+        ],
+        "description": "Today in the account timezone, including meals and totals",
+        "parameters": [
+          {
+            "name": "include_pending",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identifier for support and log correlation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Day"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          },
+          "429": {
+            "$ref": "#/components/responses/rate_limited"
+          },
+          "500": {
+            "$ref": "#/components/responses/server_error"
+          }
+        }
+      }
+    },
+    "/v1/history": {
+      "get": {
+        "operationId": "listHistory",
+        "summary": "All logged dates, newest first, with targets and daily totals",
+        "x-required-scopes": [
+          "days:read"
+        ],
+        "description": "All logged dates, newest first, with targets and daily totals",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identifier for support and log correlation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Days"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          },
+          "429": {
+            "$ref": "#/components/responses/rate_limited"
+          },
+          "500": {
+            "$ref": "#/components/responses/server_error"
+          }
+        }
+      }
+    },
+    "/v1/export": {
+      "get": {
+        "operationId": "exportJournal",
+        "summary": "Download the complete journal as JSON and photos in a ZIP",
+        "x-required-scopes": [
+          "days:read"
+        ],
+        "description": "Download the complete journal as JSON and photos in a ZIP",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identifier for support and log correlation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          },
+          "429": {
+            "$ref": "#/components/responses/rate_limited"
+          },
+          "500": {
+            "$ref": "#/components/responses/server_error"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Journal key with days:read, meals:write, or both."
+      }
+    },
+    "schemas": {
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          },
+          "user_id": {
+            "type": "integer"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "units": {
+            "type": "string",
+            "enum": [
+              "us",
+              "metric"
+            ]
+          },
+          "dietary_notes": {
+            "type": "string",
+            "description": "Optional user-supplied context, included with read access."
+          }
+        },
+        "required": [
+          "status",
+          "user_id",
+          "timezone"
+        ]
+      },
+      "Targets": {
+        "type": "object",
+        "properties": {
+          "effective_from": {
+            "type": "string",
+            "format": "date"
+          },
+          "goal_kcal": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expenditure_kcal": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "protein_g": {
+            "type": "number",
+            "minimum": 0
+          },
+          "carbs_g": {
+            "type": "number",
+            "minimum": 0
+          },
+          "fat_g": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "effective_from",
+          "goal_kcal",
+          "expenditure_kcal",
+          "protein_g",
+          "carbs_g",
+          "fat_g"
+        ],
+        "additionalProperties": false
+      },
+      "Totals": {
+        "type": "object",
+        "properties": {
+          "eaten_kcal": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "remaining_kcal": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "deficit_kcal": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "protein_g": {
+            "type": "number",
+            "minimum": 0
+          },
+          "carbs_g": {
+            "type": "number",
+            "minimum": 0
+          },
+          "fat_g": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "eaten_kcal",
+          "remaining_kcal",
+          "deficit_kcal",
+          "protein_g",
+          "carbs_g",
+          "fat_g"
+        ]
+      },
+      "Photo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "thumb_url": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "content_type": {
+            "type": "string",
+            "enum": [
+              "image/jpeg"
+            ]
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "thumb_url",
+          "expires_at",
+          "content_type",
+          "width",
+          "height"
+        ]
+      },
+      "EncodedPhoto": {
+        "type": "object",
+        "properties": {
+          "content_type": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "image/heic",
+              "image/heif"
+            ]
+          },
+          "data_base64": {
+            "type": "string",
+            "contentEncoding": "base64"
+          }
+        },
+        "required": [
+          "content_type",
+          "data_base64"
+        ],
+        "additionalProperties": false
+      },
+      "MealInput": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Defaults to the local date of eaten_at if present, otherwise today in the account timezone."
+          },
+          "meal_type": {
+            "type": "string",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ]
+          },
+          "eaten_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "kcal": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "Stored as whole kcal."
+          },
+          "protein_g": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "Stored to the nearest 0.1 g."
+          },
+          "carbs_g": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "Stored to the nearest 0.1 g."
+          },
+          "fat_g": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "Stored to the nearest 0.1 g."
+          },
+          "estimate_confidence": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "default": "medium"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "photo",
+              "menu",
+              "text",
+              "manual"
+            ],
+            "default": "text"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "default": ""
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "confirmed"
+            ],
+            "default": "pending"
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EncodedPhoto"
+            },
+            "maxItems": 4
+          },
+          "photo_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "HTTPS image on a host enabled by the deployment operator."
+          }
+        },
+        "required": [
+          "meal_type",
+          "name",
+          "kcal",
+          "protein_g",
+          "carbs_g",
+          "fat_g"
+        ],
+        "additionalProperties": false
+      },
+      "MealFields": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Defaults to the local date of eaten_at if present, otherwise today in the account timezone."
+          },
+          "meal_type": {
+            "type": "string",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ]
+          },
+          "eaten_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "kcal": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "Stored as whole kcal."
+          },
+          "protein_g": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "Stored to the nearest 0.1 g."
+          },
+          "carbs_g": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "Stored to the nearest 0.1 g."
+          },
+          "fat_g": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "Stored to the nearest 0.1 g."
+          },
+          "estimate_confidence": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "default": "medium"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "photo",
+              "menu",
+              "text",
+              "manual"
+            ],
+            "default": "text"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "default": ""
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "confirmed"
+            ],
+            "default": "pending"
+          }
+        },
+        "required": [
+          "meal_type",
+          "name",
+          "kcal",
+          "protein_g",
+          "carbs_g",
+          "fat_g"
+        ],
+        "additionalProperties": false
+      },
+      "MealPatch": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Defaults to the local date of eaten_at if present, otherwise today in the account timezone."
+          },
+          "meal_type": {
+            "type": "string",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ]
+          },
+          "eaten_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "kcal": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "Stored as whole kcal."
+          },
+          "protein_g": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "Stored to the nearest 0.1 g."
+          },
+          "carbs_g": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "Stored to the nearest 0.1 g."
+          },
+          "fat_g": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "Stored to the nearest 0.1 g."
+          },
+          "estimate_confidence": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "default": "medium"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "photo",
+              "menu",
+              "text",
+              "manual"
+            ],
+            "default": "text"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "default": ""
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "confirmed"
+            ],
+            "default": "pending"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Meal": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "meal_type": {
+            "type": "string",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ]
+          },
+          "eaten_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "kcal": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "protein_g": {
+            "type": "number",
+            "minimum": 0
+          },
+          "carbs_g": {
+            "type": "number",
+            "minimum": 0
+          },
+          "fat_g": {
+            "type": "number",
+            "minimum": 0
+          },
+          "estimate_confidence": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "photo",
+              "menu",
+              "text",
+              "manual"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "confirmed"
+            ]
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Photo"
+            }
+          },
+          "created_by": {
+            "type": "string",
+            "enum": [
+              "assistant",
+              "user"
+            ]
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "meal_type",
+          "eaten_at",
+          "name",
+          "kcal",
+          "protein_g",
+          "carbs_g",
+          "fat_g",
+          "estimate_confidence",
+          "source",
+          "note",
+          "status",
+          "photos",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "MealResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "meal_type": {
+            "type": "string",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ]
+          },
+          "eaten_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "kcal": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "protein_g": {
+            "type": "number",
+            "minimum": 0
+          },
+          "carbs_g": {
+            "type": "number",
+            "minimum": 0
+          },
+          "fat_g": {
+            "type": "number",
+            "minimum": 0
+          },
+          "estimate_confidence": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "photo",
+              "menu",
+              "text",
+              "manual"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "confirmed"
+            ]
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Photo"
+            }
+          },
+          "created_by": {
+            "type": "string",
+            "enum": [
+              "assistant",
+              "user"
+            ]
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "day": {
+            "$ref": "#/components/schemas/Totals"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "meal_type",
+          "eaten_at",
+          "name",
+          "kcal",
+          "protein_g",
+          "carbs_g",
+          "fat_g",
+          "estimate_confidence",
+          "source",
+          "note",
+          "status",
+          "photos",
+          "created_by",
+          "created_at",
+          "updated_at",
+          "day"
+        ]
+      },
+      "Summary": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Totals"
+          },
+          "targets": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Targets"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "date",
+          "totals",
+          "targets"
+        ]
+      },
+      "Day": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Totals"
+          },
+          "targets": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Targets"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "meals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Meal"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "totals",
+          "targets",
+          "timezone",
+          "meals"
+        ]
+      },
+      "Days": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Summary"
+            }
+          }
+        },
+        "required": [
+          "days"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "fields": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "request_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "request_id"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "TargetInput": {
+        "type": "object",
+        "properties": {
+          "effective_from": {
+            "type": "string",
+            "format": "date"
+          },
+          "goal_kcal": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "expenditure_kcal": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "protein_g": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "carbs_g": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "fat_g": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        "required": [
+          "effective_from",
+          "goal_kcal",
+          "expenditure_kcal",
+          "protein_g",
+          "carbs_g",
+          "fat_g"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "responses": {
+      "bad_request": {
+        "description": "The request could not be parsed.",
+        "headers": {
+          "X-Request-Id": {
+            "description": "Identifier for support and log correlation.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "unauthorized": {
+        "description": "Supply valid credentials.",
+        "headers": {
+          "X-Request-Id": {
+            "description": "Identifier for support and log correlation.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "forbidden": {
+        "description": "The credential cannot perform this operation.",
+        "headers": {
+          "X-Request-Id": {
+            "description": "Identifier for support and log correlation.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "not_found": {
+        "description": "The resource is unavailable to this account.",
+        "headers": {
+          "X-Request-Id": {
+            "description": "Identifier for support and log correlation.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "idempotency_conflict": {
+        "description": "An idempotency key was reused with a different request, or the proposed changes conflict with a user edit.",
+        "headers": {
+          "X-Request-Id": {
+            "description": "Identifier for support and log correlation.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "photo_too_large": {
+        "description": "The upload exceeds the size limit.",
+        "headers": {
+          "X-Request-Id": {
+            "description": "Identifier for support and log correlation.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "unsupported_media_type": {
+        "description": "The supplied media type is unsupported.",
+        "headers": {
+          "X-Request-Id": {
+            "description": "Identifier for support and log correlation.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "validation_failed": {
+        "description": "One or more fields failed validation.",
+        "headers": {
+          "X-Request-Id": {
+            "description": "Identifier for support and log correlation.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "rate_limited": {
+        "description": "Wait the number of seconds in Retry-After before retrying.",
+        "headers": {
+          "X-Request-Id": {
+            "description": "Identifier for support and log correlation.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          "Retry-After": {
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Seconds until another attempt."
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "server_error": {
+        "description": "The request could not be completed.",
+        "headers": {
+          "X-Request-Id": {
+            "description": "Identifier for support and log correlation.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  }
+}

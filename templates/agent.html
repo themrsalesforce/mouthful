@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Connect your AI agent · Mouthful</title>
+<link rel="stylesheet" href="/static/journal.css"><script defer src="/static/agent.js"></script>
+</head><body><main class="wrap"><section class="settings-panel">
+{% if mode == "start" %}
+<h1>Connect your AI agent</h1><p>Open this page in the AI agent’s own browser. The agent can then send you a one-time approval link.</p>
+<form method="post"><button class="primary">Request a connection</button></form>
+{% elif mode == "waiting" %}
+<h1>Waiting for approval</h1><p>Send this link to the journal owner in your private chat. It expires in 10 minutes.</p>
+<a id="approval" href="{{ url_for('agent_approve', code=code) }}">Approval link</a>
+<p>After the owner approves, reopen this page in the same agent browser.</p><a href="/agent">Check connection</a>
+{% elif mode == "approve" %}
+<h1>Connect your AI agent</h1><p>Allow the agent that sent this link to read days in <strong>{{ username }}</strong>’s journal and add meals for 90 days?</p>
+<p>Approve only if you asked that agent to connect. You can disconnect it in Settings at any time.</p>
+<form method="post"><button class="primary">Connect agent</button> <a href="/">Cancel</a></form>
+{% elif mode == "expired" %}
+<h1>This link has ended</h1><p>It has expired or was already used. Ask your AI agent to check its connection or start a new request.</p>
+{% elif mode == "done" %}
+<h1>Your AI agent is connected</h1><p>Return to your chat and ask your agent to open your journal.</p><a href="/">Open journal</a>
+{% else %}
+<h1>Agent journal</h1><form id="day-form"><label>Journal date<input type="date" name="date"></label>
+<button class="secondary">Read day</button></form><pre id="day" aria-live="polite"></pre>
+<h2>Log a meal</h2><form id="meal-form" class="stack">
+<label>Meal name<input name="name" maxlength="200" required></label>
+<label>Meal type<select name="meal_type">{% for item in ["breakfast","lunch","dinner","snack"] %}<option>{{ item }}</option>{% endfor %}</select></label>
+{% for key, label in [('kcal','Calories'),('protein_g','Protein (g)'),('carbs_g','Carbs (g)'),('fat_g','Fat (g)')] %}
+<label>{{ label }}<input name="{{ key }}" type="number" min="0" max="1000000" step="any" required></label>{% endfor %}
+<label>Meal photo (optional)<input type="file" name="photo" accept="image/*"></label>
+<button class="primary">Save confirmed meal</button></form><p id="feedback" role="status"></p>
+{% endif %}</section></main></body></html>

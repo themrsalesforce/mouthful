@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#51264b"><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<link rel="icon" href="/static/icon.png?v=mouthful1">
+<title>Admin · Mouthful</title>
+<link rel="stylesheet" href="/static/journal.css?v=admin2"><link rel="stylesheet" href="/static/admin.css?v=admin3">
+<script defer src="/static/admin.js?v=admin3"></script></head>
+<body class="admin">
+<a class="skip" href="#content">Skip to admin settings</a>
+<header class="top"><div class="top-inner"><a href="/" class="brand"><img alt="" src="/static/icon.png">Mouthful</a>
+<nav aria-label="Main"><a href="/">Journal</a><a href="/admin" aria-current="page">Admin</a></nav></div></header>
+<main class="wrap" id="content" tabindex="-1">
+
+<header class="admin-head">
+  <div><h1>Admin</h1>
+  <p class="day-date">Signed in as {{ me }}{% if expires %} · <span>Admin access ends <time data-epoch="{{ expires }}" data-format="time">within the hour</time></span>{% endif %}</p></div>
+  <button type="button" class="secondary" id="logout">Sign out</button>
+</header>
+<p role="status" id="status" class="notice" hidden></p>
+
+<section class="stats" aria-label="Overview">
+  <div><strong>{{ stats.members }}</strong><span>Members</span></div>
+  <div><strong>{{ stats.active }}</strong><span>Active</span></div>
+  <div><strong>{{ stats.suspended }}</strong><span>Suspended</span></div>
+  <div><strong>{{ stats.signins }}</strong><span>Sign-ins · 7 days</span></div>
+  <div class="{{ 'alert' if stats.failures }}"><strong>{{ stats.failures }}</strong><span>Failed sign-ins · 7 days</span></div>
+</section>
+
+<section class="admin-panel" aria-labelledby="team-title">
+  <div class="panel-head">
+    <div><h2 id="team-title">Team</h2><p class="fine">Open a member’s journal, reset a password, or pause access.</p></div>
+    {% if users|length > 5 %}<label class="search"><span class="sr">Find a member</span>
+      <input type="search" id="member-search" placeholder="Find a member" autocomplete="off"></label>{% endif %}
+  </div>
+  <ul class="members" id="members">
+  {% for u in users %}
+    <li class="member{{ ' is-suspended' if u.suspended }}" data-id="{{ u.id }}" data-name="{{ u.username }}">
+      <span class="avatar" aria-hidden="true">{{ u.username[:1]|upper }}</span>
+      <div class="who">
+        <strong>{{ u.username }}{% if u.username == me %} <span class="fine">(you)</span>{% endif %}</strong>
+        <span class="fine">
+          {% if u.last_active or u.last_login %}Active <time data-utc="{{ u.last_active or u.last_login }}" data-format="relative">{{ u.last_active or u.last_login }} UTC</time>{% else %}No activity yet{% endif %}
+          · Joined {% if u.created_at %}<time data-utc="{{ u.created_at }}" data-format="date">{{ u.created_at[:10] }}</time>{% else %}before records{% endif %}
+        </span>
+      </div>
+      <span class="pill {{ 'admin' if u.admin else ('off' if u.suspended else 'on') }}">{{ 'Administrator' if u.admin else ('Suspended' if u.suspended else 'Active') }}</span>
+      <div class="member-actions">
+      {% if u.admin %}
+        <span class="fine protected">Protected</span>
+      {% else %}
+        {% if not u.suspended %}<button type="button" class="secondary" data-action="impersonate">Open journal</button>{% endif %}
+        <button type="button" class="secondary" data-action="password">Reset password</button>
+        <details class="menu"><summary class="round" aria-label="More actions for {{ u.username }}">⋯</summary>
+          <div class="menu-list">
+            <button type="button" data-action="{{ 'reactivate' if u.suspended else 'suspend' }}">{{ 'Reactivate account' if u.suspended else 'Suspend account' }}</button>
+            <button type="button" class="danger" data-action="delete">Delete account…</button>
+          </div></details>
+      {% endif %}
+      </div>
+    </li>
+  {% endfor %}
+  </ul>
+  <p class="empty-search fine" id="no-match" hidden>No members match that search.</p>
+</section>
+
+<section class="admin-panel" aria-labelledby="activity-title" id="activity">
+  <div class="panel-head">
+    <div><h2 id="activity-title">Sign-in activity</h2><p class="fine">Times shown in your local time zone.</p></div>
+    <div class="seg-links" role="group" aria-label="Activity filter">
+      {% for key, label in [('important','Important'),('failures','Blocked'),('all','Everything')] %}
+      <a href="/admin?view={{ key }}#activity"{% if view == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+    </div>
+  </div>
+  {% if events %}
+  <ol class="activity">
+  {% for e in events %}
+    <li class="event {{ e.tone }}">
+      <i class="dot" aria-hidden="true"></i>
+      <div class="what">
+        <p>{% if e.tone == 'fail' %}{{ e.action }}{% if e.who %} · <strong>{{ e.who }}</strong>{% endif %} <span class="reason">{{ e.reason }}</span>{% else %}<strong>{{ e.who }}</strong> {{ e.action }}{% if e.subject %} <strong>{{ e.subject }}</strong>{% endif %}{% endif %}</p>
+        <p class="fine" title="{{ e.browser or '' }}">{{ e.client }} · {{ e.ip or 'unknown address' }}</p>
+      </div>
+      <time class="fine when" data-utc="{{ e.occurred_at }}" data-format="stamp">{{ e.occurred_at }} UTC</time>
+    </li>
+  {% endfor %}
+  </ol>
+  {% else %}<p class="muted empty-log">Nothing to show for this filter yet.</p>{% endif %}
+  {% if older %}<p class="older"><a class="secondary btn" href="/admin?view={{ view }}&before={{ older }}#activity">Show older activity</a></p>{% endif %}
+</section>
+</main>
+
+<dialog id="confirm-dialog" aria-labelledby="action-title"><form method="dialog" id="action-form">
+  <div class="sheet-heading"><h2 id="action-title"></h2><button type="button" class="round" id="cancel-x" aria-label="Close dialog">×</button></div>
+  <p id="detail" class="muted"></p>
+  <label id="password-field">New password
+    <input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="256"></label>
+  <label id="typed-field"><span>Type <b id="typed-name"></b> to confirm</span>
+    <input type="text" name="typed" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  <p role="alert" class="error" id="error"></p>
+  <div class="dialog-actions"><button class="secondary" type="button" id="cancel">Cancel</button>
+  <button class="primary" id="confirm" value="go">Confirm</button></div>
+</form></dialog>
+</body></html>

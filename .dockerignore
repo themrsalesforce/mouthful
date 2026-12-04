@@ -1,0 +1,14 @@
+*
+!requirements.txt
+!administration.py
+!agent_links.py
+!app.py
+!meal_ai.py
+!static
+!static/**
+!journal.py
+!photos.py
+!openapi.json
+!operations.py
+!templates
+!templates/**

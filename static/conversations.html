@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#51264b" />
+    <meta
+      name="description"
+      content="A personal food journal for meal photos, conversations, and calorie estimates."
+    />
+    <link rel="icon" href="/static/icon.png?v=mouthful1" />
+    <link rel="apple-touch-icon" href="/static/icon.png?v=mouthful1" />
+    <link rel="stylesheet" href="/static/style.css" />
+    <title>Mouthful · Food journal</title>
+    <script defer src="/static/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="mast">
+        <a href="/" class="brand"
+          ><img src="/static/icon.png" alt="" />Mouthful</a
+        ><button id="accountButton" class="quiet" hidden>Account</button>
+      </div>
+    </header>
+    <main>
+      <section id="auth" class="auth" hidden>
+        <div class="cover">
+          <div class="notebook" aria-hidden="true">
+            <div class="ribbon"></div>
+            <img src="/static/icon.png" alt="" /><span>Mouthful</span
+            ><i>Food journal</i>
+          </div>
+        </div>
+        <div class="auth-content">
+          <h1>Your food journal</h1>
+          <p>
+            Snap a photo, talk through your meal, and keep the details in one
+            place.
+          </p>
+          <form id="authForm">
+            <label
+              >Username<input
+                id="username"
+                required
+                autocapitalize="none"
+                spellcheck="false"
+                autocomplete="username"
+                minlength="2"
+                maxlength="48" /></label
+            ><label
+              >Password<input
+                id="password"
+                type="password"
+                maxlength="256"
+                required
+                autocomplete="current-password"
+            /></label>
+            <p role="alert" class="error" id="authError"></p>
+            <button class="primary" id="authSubmit">Sign in</button>
+          </form>
+          <button class="link" id="authSwitch">Create an account</button>
+        </div>
+      </section>
+      <section id="journal" hidden>
+        <div class="journal-head">
+          <div>
+            <p class="dateline" id="dayLabel"></p>
+            <h1>Meal journal</h1>
+          </div>
+          <label class="datepick"
+            >Journal date<input id="journalDate" type="date" required
+          /></label>
+        </div>
+        <div class="journal-grid">
+          <section class="log">
+            <div class="log-head">
+              <h2 id="logTitle">Today’s meals</h2>
+              <div class="count" id="total"></div>
+            </div>
+            <div id="mealList"></div>
+          </section>
+          <aside>
+            <div class="add-card">
+              <img src="/static/icon.png" alt="" />
+              <h2>Log a meal</h2>
+              <p>Start with a photo or describe what you ate.</p>
+              <button class="primary" id="newChat">Start a meal chat</button
+              ><button class="link" id="newManual">
+                Enter a meal manually
+              </button>
+            </div>
+            <section id="draftPanel" hidden>
+              <h2>In progress</h2>
+              <div id="draftList"></div>
+            </section>
+          </aside>
+        </div>
+      </section>
+      <p id="pageError" class="error" role="alert"></p>
+    </main>
+    <dialog id="chatDialog" aria-labelledby="chatTitle">
+      <div class="dialog-head">
+        <div>
+          <p id="chatDate" class="dateline"></p>
+          <h2 id="chatTitle">Meal chat</h2>
+        </div>
+        <button class="close" data-close aria-label="Close meal">×</button>
+      </div>
+      <div class="dialog-body">
+        <div id="messages" role="log" aria-label="Meal conversation"></div>
+        <form id="compose">
+          <label for="chatText">Meal details</label
+          ><textarea
+            id="chatText"
+            placeholder="What did you eat?"
+            rows="2"
+            maxlength="4000"
+          ></textarea>
+          <div id="photoPreview" hidden>
+            <img id="previewImage" alt="Selected meal photo" /><button
+              type="button"
+              id="removePhoto"
+              class="link"
+            >
+              Remove photo
+            </button>
+          </div>
+          <div class="compose-actions">
+            <label class="file-button"
+              >Add photo<input
+                type="file"
+                id="photoInput"
+                accept="image/*" /></label
+            ><button class="primary" id="sendMessage">Send</button>
+          </div>
+        </form>
+        <button id="manualToggle" class="link">
+          Enter meal details manually
+        </button>
+        <form id="review" class="review" hidden>
+          <h3>Review your meal</h3>
+          <label
+            >Meal name<input id="mealTitle" required maxlength="180"
+          /></label>
+          <div class="fields">
+            <label
+              >Meal type<select id="category">
+                <option>Breakfast</option>
+                <option>Lunch</option>
+                <option>Dinner</option>
+                <option>Snack</option>
+              </select></label
+            ><label
+              >Estimated kcal<input
+                type="number"
+                id="calories"
+                required
+                min="0"
+                max="20000"
+                step="1"
+                inputmode="numeric"
+            /></label>
+          </div>
+          <label>Protein (g)<input type="number" id="protein_g" min="0" step="0.1"></label>
+<label>Carbs (g)<input type="number" id="carbs_g" min="0" step="0.1"></label>
+<label>Fat (g)<input type="number" id="fat_g" min="0" step="0.1"></label>
+<button class="primary">Save to journal</button>
+        </form>
+        <p class="error" role="alert" id="chatError"></p>
+      </div>
+    </dialog>
+    <dialog id="accountDialog" aria-labelledby="accountTitle">
+      <div class="dialog-head">
+        <h2 id="accountTitle">Account</h2>
+        <button class="close" data-close aria-label="Close account">×</button>
+      </div>
+      <div class="dialog-body">
+        <p id="signedIn"></p>
+        <h3>Connect your AI agent</h3>
+        <p>
+          Use a personal API key to give your chatbot access to this journal.
+          Creating a key replaces your previous one.
+        </p>
+        <button id="makeKey" class="secondary">Create API key</button
+        ><label id="keyField" hidden
+          >Copy your key now<input id="keyOutput" readonly spellcheck="false"
+        /></label>
+        <p class="error" role="alert" id="accountError"></p>
+        <button class="link" id="logout">Sign out</button>
+      </div>
+    </dialog>
+  </body>
+</html>
